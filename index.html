@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEXUS | Inter-Collegiate Tech Symposium - St. Joseph's College (Autonomous)</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="academic-bg"></div>
+
+    <div class="heritage-bar">
+        <span>ST. JOSEPH'S COLLEGE (AUTONOMOUS)</span>, TIRUCHIRAPPALLI • DEPARTMENT OF B.VOC SOFTWARE DEVELOPMENT &amp; SYSTEM ADMINISTRATION
+    </div>
+
+    <nav class="navbar">
+        <a href="index.html" class="nav-brand">
+            <img src="college_logo.png" alt="St. Joseph's College Logo" onerror="this.style.display='none'">
+            <div class="nav-brand-text">
+                <h1>NEXUS</h1>
+                <p>B.Voc SD &amp; SA Symposium</p>
+            </div>
+        </a>
+        <div class="nav-links">
+            <a href="#technical">Technical</a>
+            <a href="#nontechnical">Non-Technical</a>
+            <a href="#instructions">Rules</a>
+            <a href="login.html">Participant Login</a>
+            <a href="register.html" class="btn btn-primary btn-sm">Register Now</a>
+        </div>
+    </nav>
+
+    <header class="hero">
+        <div class="container">
+            <div class="hero-dept">B.Voc Software Development and System Administration</div>
+            <h1>Welcome to <span>NEXUS</span></h1>
+            <p class="hero-subtitle">
+                An Inter-Collegiate Technical &amp; Non-Technical Symposium organized by the Department of B.Voc Software Development and System Administration, St. Joseph's College (Autonomous).
+            </p>
+            <div class="hero-actions">
+                <a href="register.html" class="btn btn-primary">Register for Events →</a>
+                <a href="https://service.sjctni.edu/Seminar/25/index.php?programcode=SS16141947" target="_blank" class="btn btn-outline">Official Payment Portal</a>
+                <a href="login.html" class="btn btn-dark">Participant Portal</a>
+            </div>
+
+            <div class="hero-stats">
+                <div class="stat-card">
+                    <h3>8 Events</h3>
+                    <p>4 Technical &amp; 4 Non-Technical</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Max 3</h3>
+                    <p>Events Per Participant</p>
+                </div>
+                <div class="stat-card">
+                    <h3>Pre &amp; Spot</h3>
+                    <p>Registration Available</p>
+                </div>
+                <div class="stat-card">
+                    <h3>ID Mandatory</h3>
+                    <p>College ID Required</p>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <section id="technical" class="section">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-badge">Track 01</span>
+                <h2>Technical Events</h2>
+                <p>Showcase your innovation, prompt engineering, debugging logic, and IT knowledge.</p>
+            </div>
+            <div class="events-grid" id="technical-grid"></div>
+        </div>
+    </section>
+
+    <section id="nontechnical" class="section" style="background: rgba(241, 245, 249, 0.65); border-top: 1px solid var(--border-subtle); border-bottom: 1px solid var(--border-subtle);">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-badge">Track 02</span>
+                <h2>Non-Technical Events</h2>
+                <p>Strategy, teamwork, stage presence, and competitive gaming.</p>
+            </div>
+            <div class="events-grid" id="nontechnical-grid"></div>
+        </div>
+    </section>
+
+    <section id="instructions" class="section">
+        <div class="container">
+            <div class="section-header">
+                <span class="section-badge">Guidelines</span>
+                <h2>General Instructions</h2>
+                <p>All participants are requested to strictly follow the symposium instructions below.</p>
+            </div>
+            <div class="instructions-card">
+                <ul class="instructions-list" id="instructions-list"></ul>
+            </div>
+        </div>
+    </section>
+
+    <!-- Rules Modal -->
+    <div class="modal-overlay" id="rules-modal">
+        <div class="modal-box">
+            <div class="modal-header">
+                <div>
+                    <span class="event-tag" id="modal-category"></span>
+                    <h3 id="modal-title" style="font-family: 'Outfit', sans-serif; font-size: 1.5rem; color: var(--academic-navy);"></h3>
+                    <p id="modal-meta" style="font-size: 0.85rem; color: var(--text-muted); margin-top: 4px;"></p>
+                </div>
+                <button class="modal-close" onclick="closeModal()">&times;</button>
+            </div>
+            <h4 style="margin-bottom: 10px; color: var(--academic-navy);">Rules &amp; Regulations</h4>
+            <ol class="modal-rules" id="modal-rules-list"></ol>
+            <div style="margin-top: 22px; text-align: right;">
+                <a href="register.html" class="btn btn-primary btn-sm">Register for this Event</a>
+            </div>
+        </div>
+    </div>
+
+    <footer>
+        <p><strong>NEXUS Symposium</strong> • Organized by <strong>B.Voc Software Development and System Administration</strong></p>
+        <p style="margin-top: 4px;">St. Joseph's College (Autonomous), Tiruchirappalli</p>
+    </footer>
+
+    <script src="events-data.js"></script>
+    <script>
+        function renderEvents() {
+            const techGrid = document.getElementById('technical-grid');
+            const nonTechGrid = document.getElementById('nontechnical-grid');
+
+            NEXUS_EVENTS.forEach(ev => {
+                const isTech = ev.category === 'Technical';
+                const card = document.createElement('div');
+                card.className = 'event-card';
+                card.innerHTML = `
+                    <div>
+                        <span class="event-tag ${isTech ? 'tag-tech' : 'tag-nontech'}">${ev.category}</span>
+                        <h3>${ev.name}</h3>
+                        <p>${ev.tagline}</p>
+                    </div>
+                    <div>
+                        <div class="event-meta">
+                            <div><strong>Duration:</strong> ${ev.duration}</div>
+                            <div><strong>Team Size:</strong> ${ev.teamSize}</div>
+                            <div><strong>Staff In-Charge:</strong> ${ev.staffInCharge}</div>
+                        </div>
+                        <button class="btn btn-outline btn-sm" style="width: 100%;" onclick="openModal('${ev.id}')">View Rules &amp; Details</button>
+                    </div>
+                `;
+                if (isTech) techGrid.appendChild(card);
+                else nonTechGrid.appendChild(card);
+            });
+        }
+
+        function renderInstructions() {
+            const list = document.getElementById('instructions-list');
+            GENERAL_INSTRUCTIONS.forEach(inst => {
+                const li = document.createElement('li');
+                li.textContent = inst;
+                list.appendChild(li);
+            });
+        }
+
+        function openModal(eventId) {
+            const ev = NEXUS_EVENTS.find(e => e.id === eventId);
+            if (!ev) return;
+            const tag = document.getElementById('modal-category');
+            tag.textContent = ev.category;
+            tag.className = `event-tag ${ev.category === 'Technical' ? 'tag-tech' : 'tag-nontech'}`;
+            document.getElementById('modal-title').textContent = ev.name;
+            document.getElementById('modal-meta').textContent = `Duration: ${ev.duration} • Team: ${ev.teamSize} • Staff In-Charge: ${ev.staffInCharge}`;
+
+            const rulesList = document.getElementById('modal-rules-list');
+            rulesList.innerHTML = '';
+            ev.rules.forEach(rule => {
+                const li = document.createElement('li');
+                li.textContent = rule;
+                rulesList.appendChild(li);
+            });
+
+            document.getElementById('rules-modal').classList.add('active');
+        }
+
+        function closeModal() {
+            document.getElementById('rules-modal').classList.remove('active');
+        }
+
+        document.getElementById('rules-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'rules-modal') closeModal();
+        });
+
+        renderEvents();
+        renderInstructions();
+    </script>
+</body>
+</html>

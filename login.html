@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Participant Login | NEXUS Symposium</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="academic-bg"></div>
+    <div class="heritage-bar">
+        <span>ST. JOSEPH'S COLLEGE (AUTONOMOUS)</span> • B.VOC SOFTWARE DEVELOPMENT &amp; SYSTEM ADMINISTRATION
+    </div>
+
+    <nav class="navbar">
+        <a href="index.html" class="nav-brand">
+            <img src="college_logo.png" alt="Logo" onerror="this.style.display='none'">
+            <div class="nav-brand-text">
+                <h1>NEXUS</h1>
+                <p>B.Voc SD &amp; SA Symposium</p>
+            </div>
+        </a>
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="register.html">Register</a>
+        </div>
+    </nav>
+
+    <div class="auth-wrapper">
+        <div class="form-card">
+            <h2>Participant Login</h2>
+            <p class="form-subtitle">Sign in to view your NEXUS registration status and Gate Pass.</p>
+
+            <div id="alert-box" class="alert"></div>
+
+            <form id="login-form">
+                <div class="form-group">
+                    <label>Email Address</label>
+                    <input type="email" id="email" class="form-control" required placeholder="you@example.com">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="password" class="form-control" required placeholder="Enter your password">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Login to Dashboard</button>
+            </form>
+
+            <p style="text-align: center; margin-top: 18px; font-size: 0.9rem; color: var(--text-muted);">
+                New participant? <a href="register.html" style="color: var(--primary); font-weight: 600;">Register here</a>
+            </p>
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const alertBox = document.getElementById('alert-box');
+            alertBox.style.display = 'none';
+
+            try {
+                const res = await fetch('api.php?action=login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        email: document.getElementById('email').value,
+                        password: document.getElementById('password').value
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    alertBox.textContent = data.error || 'Login failed.';
+                    alertBox.className = 'alert alert-error';
+                    alertBox.style.display = 'block';
+                } else {
+                    window.location.href = 'dashboard.html';
+                }
+            } catch (err) {
+                alertBox.textContent = 'Network error. Please try again.';
+                alertBox.className = 'alert alert-error';
+                alertBox.style.display = 'block';
+            }
+        });
+    </script>
+</body>
+</html>

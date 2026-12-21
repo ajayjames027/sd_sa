@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Portal | NEXUS Symposium</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="academic-bg"></div>
+    <div class="heritage-bar">
+        <span>ST. JOSEPH'S COLLEGE (AUTONOMOUS)</span> • NEXUS SYMPOSIUM ADMIN PORTAL
+    </div>
+
+    <nav class="navbar">
+        <a href="index.html" class="nav-brand">
+            <img src="college_logo.png" alt="Logo" onerror="this.style.display='none'">
+            <div class="nav-brand-text">
+                <h1>NEXUS</h1>
+                <p>Admin Management</p>
+            </div>
+        </a>
+        <div class="nav-links">
+            <a href="index.html">Public Site</a>
+            <button id="admin-logout-btn" class="btn btn-dark btn-sm" style="display: none;" onclick="adminLogout()">Logout</button>
+        </div>
+    </nav>
+
+    <!-- Admin Login View -->
+    <div id="admin-login-view" class="auth-wrapper">
+        <div class="form-card">
+            <h2>Admin Login</h2>
+            <p class="form-subtitle">Sign in with coordinator credentials to manage NEXUS registrations.</p>
+            <div id="admin-alert" class="alert"></div>
+            <form id="admin-login-form">
+                <div class="form-group">
+                    <label>Username</label>
+                    <input type="text" id="admin-user" class="form-control" required placeholder="admin">
+                </div>
+                <div class="form-group">
+                    <label>Password</label>
+                    <input type="password" id="admin-pass" class="form-control" required placeholder="Enter admin password">
+                </div>
+                <button type="submit" class="btn btn-primary" style="width: 100%;">Sign In</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Admin Dashboard View -->
+    <div id="admin-dashboard-view" class="container" style="display: none; padding: 36px 20px;">
+        <div class="hero-stats" style="max-width: 100%; margin-bottom: 28px;">
+            <div class="stat-card">
+                <h3 id="stat-total">0</h3>
+                <p>Total Registrations</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="stat-pending" style="color: var(--warning);">0</h3>
+                <p>Pending Approval</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="stat-approved" style="color: var(--success);">0</h3>
+                <p>Approved</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="stat-rejected" style="color: var(--danger);">0</h3>
+                <p>Rejected</p>
+            </div>
+        </div>
+
+        <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 18px;">
+            <input type="text" id="search-input" class="form-control" style="max-width: 280px;" placeholder="Search by name, pass ID, college, team...">
+            <select id="event-filter" class="form-control" style="max-width: 210px;">
+                <option value="all">All Events</option>
+            </select>
+            <select id="status-filter" class="form-control" style="max-width: 160px;">
+                <option value="all">All Statuses</option>
+                <option value="pending">Pending</option>
+                <option value="approved">Approved</option>
+                <option value="rejected">Rejected</option>
+            </select>
+            <button class="btn btn-outline btn-sm" onclick="fetchParticipants()">Refresh</button>
+        </div>
+
+        <div class="table-wrap">
+            <table>
+                <thead>
+                    <tr>
+                        <th>Pass ID</th>
+                        <th>Participant</th>
+                        <th>College &amp; Dept</th>
+                        <th>Events (Max 3)</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="participants-tbody"></tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="events-data.js"></script>
+    <script>
+        let allParticipants = [];
+
+        async function adminLogout() {
+            await fetch('api.php?action=admin_logout');
+            location.reload();
+        }
+
+        function showDashboard() {
+            document.getElementById('admin-login-view').style.display = 'none';
+            document.getElementById('admin-dashboard-view').style.display = 'block';
+            document.getElementById('admin-logout-btn').style.display = 'inline-flex';
+            fetchParticipants();
+        }
+
+        // Check if already logged in via PHP session
+        fetch('api.php?action=admin_participants').then(res => {
+            if (res.ok) showDashboard();
+        });
+
+        document.getElementById('admin-login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const alertBox = document.getElementById('admin-alert');
+            alertBox.style.display = 'none';
+
+            try {
+                const res = await fetch('api.php?action=admin_login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        username: document.getElementById('admin-user').value,
+                        password: document.getElementById('admin-pass').value
+                    })
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    alertBox.textContent = data.error || 'Invalid credentials.';
+                    alertBox.className = 'alert alert-error';
+                    alertBox.style.display = 'block';
+                } else {
+                    showDashboard();
+                }
+            } catch (err) {
+                alertBox.textContent = 'Network error.';
+                alertBox.className = 'alert alert-error';
+                alertBox.style.display = 'block';
+            }
+        });
+
+        async function fetchParticipants() {
+            const res = await fetch('api.php?action=admin_participants');
+            if (res.status === 401 || res.status === 403) {
+                return;
+            }
+            allParticipants = await res.json();
+            updateStats();
+            renderTable();
+        }
+
+        function updateStats() {
+            document.getElementById('stat-total').textContent = allParticipants.length;
+            document.getElementById('stat-pending').textContent = allParticipants.filter(p => p.status === 'pending').length;
+            document.getElementById('stat-approved').textContent = allParticipants.filter(p => p.status === 'approved').length;
+            document.getElementById('stat-rejected').textContent = allParticipants.filter(p => p.status === 'rejected').length;
+        }
+
+        function renderTable() {
+            const query = document.getElementById('search-input').value.toLowerCase();
+            const eventFilter = document.getElementById('event-filter').value;
+            const statusFilter = document.getElementById('status-filter').value;
+            const tbody = document.getElementById('participants-tbody');
+            tbody.innerHTML = '';
+
+            const filtered = allParticipants.filter(p => {
+                const matchesStatus = statusFilter === 'all' || p.status === statusFilter;
+                const matchesEvent = eventFilter === 'all' || p.events.includes(eventFilter);
+                const matchesQuery = !query ||
+                    p.full_name.toLowerCase().includes(query) ||
+                    (p.pass_id && p.pass_id.toLowerCase().includes(query)) ||
+                    p.college.toLowerCase().includes(query) ||
+                    p.email.toLowerCase().includes(query) ||
+                    (p.team_name && p.team_name.toLowerCase().includes(query));
+                return matchesStatus && matchesEvent && matchesQuery;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 24px; color: var(--text-muted);">No registrations found.</td></tr>';
+                return;
+            }
+
+            filtered.forEach(p => {
+                const eventNames = p.events.map(id => {
+                    const ev = NEXUS_EVENTS.find(e => e.id === id);
+                    return ev ? ev.name : id;
+                }).join(', ');
+
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td><strong>${p.pass_id || '-'}</strong></td>
+                    <td>
+                        <div style="font-weight: 600;">${p.full_name}</div>
+                        <div style="font-size: 0.78rem; color: var(--text-muted);">${p.email} • ${p.phone}</div>
+                    </td>
+                    <td>
+                        <div>${p.college}</div>
+                        <div style="font-size: 0.78rem; color: var(--text-muted);">${p.department} (${p.year_of_study})</div>
+                    </td>
+                    <td style="max-width: 240px;">
+                        <div>${eventNames}</div>
+                        ${p.team_name ? `<div style="font-size: 0.78rem; color: var(--primary); font-weight: 600; margin-top: 4px;">Team: ${p.team_name}</div>` : ''}
+                        ${p.team_members ? `<div style="font-size: 0.76rem; color: var(--text-muted);">Members: ${p.team_members}</div>` : ''}
+                    </td>
+                    <td><span class="badge badge-${p.status}">${p.status}</span></td>
+                    <td>
+                        <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+                            <button class="btn btn-outline btn-sm" style="color: var(--success); border-color: #bbf7d0;" onclick="updateStatus(${p.id}, 'approved')">Approve</button>
+                            <button class="btn btn-outline btn-sm" style="color: var(--danger); border-color: #fecaca;" onclick="updateStatus(${p.id}, 'rejected')">Reject</button>
+                            <button class="btn btn-outline btn-sm" onclick="deleteParticipant(${p.id})">Delete</button>
+                        </div>
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        async function updateStatus(id, status) {
+            await fetch('api.php?action=admin_status', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id, status })
+            });
+            fetchParticipants();
+        }
+
+        async function deleteParticipant(id) {
+            if (!confirm('Are you sure you want to delete this registration?')) return;
+            await fetch('api.php?action=admin_delete', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id })
+            });
+            fetchParticipants();
+        }
+
+        const eventSelect = document.getElementById('event-filter');
+        NEXUS_EVENTS.forEach(ev => {
+            const opt = document.createElement('option');
+            opt.value = ev.id;
+            opt.textContent = ev.name;
+            eventSelect.appendChild(opt);
+        });
+
+        document.getElementById('search-input').addEventListener('input', renderTable);
+        document.getElementById('event-filter').addEventListener('change', renderTable);
+        document.getElementById('status-filter').addEventListener('change', renderTable);
+    </script>
+</body>
+</html>

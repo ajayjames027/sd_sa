@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Participant Dashboard | NEXUS Symposium</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="academic-bg no-print"></div>
+    <div class="heritage-bar no-print">
+        <span>ST. JOSEPH'S COLLEGE (AUTONOMOUS)</span> • B.VOC SOFTWARE DEVELOPMENT &amp; SYSTEM ADMINISTRATION
+    </div>
+
+    <nav class="navbar no-print">
+        <a href="index.html" class="nav-brand">
+            <img src="college_logo.png" alt="Logo" onerror="this.style.display='none'">
+            <div class="nav-brand-text">
+                <h1>NEXUS</h1>
+                <p>Participant Portal</p>
+            </div>
+        </a>
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <button class="btn btn-outline btn-sm" onclick="window.print()">Print Gate Pass</button>
+            <button class="btn btn-dark btn-sm" onclick="logout()">Logout</button>
+        </div>
+    </nav>
+
+    <div class="container" style="padding: 40px 20px; max-width: 860px;">
+        <div id="loading" style="text-align: center; padding: 40px;">Loading your NEXUS pass...</div>
+
+        <div id="dashboard-content" style="display: none;">
+            <div class="form-card" style="border-top: 6px solid var(--primary);">
+                <div style="display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: 16px; border-bottom: 1px solid var(--border-subtle); padding-bottom: 20px; margin-bottom: 20px;">
+                    <div>
+                        <p style="font-size: 0.78rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase;">NEXUS Symposium Official Gate Pass</p>
+                        <h2 id="pass-id" style="font-size: 2rem; color: var(--primary); margin: 4px 0;"></h2>
+                        <p style="font-size: 0.88rem; color: var(--text-body);">St. Joseph's College (Autonomous) • B.Voc SD &amp; SA</p>
+                    </div>
+                    <div style="text-align: right;">
+                        <span id="status-badge" class="badge"></span>
+                        <p id="admin-notes-text" style="font-size: 0.82rem; color: var(--text-muted); margin-top: 6px;"></p>
+                    </div>
+                </div>
+
+                <div class="form-row" style="margin-bottom: 24px;">
+                    <div>
+                        <p style="font-size: 0.8rem; color: var(--text-muted);">Participant Name</p>
+                        <p id="p-name" style="font-weight: 700; font-size: 1.05rem; color: var(--academic-navy);"></p>
+                    </div>
+                    <div>
+                        <p style="font-size: 0.8rem; color: var(--text-muted);">College</p>
+                        <p id="p-college" style="font-weight: 600;"></p>
+                    </div>
+                    <div>
+                        <p style="font-size: 0.8rem; color: var(--text-muted);">Department &amp; Year</p>
+                        <p id="p-dept" style="font-weight: 600;"></p>
+                    </div>
+                    <div>
+                        <p style="font-size: 0.8rem; color: var(--text-muted);">Contact</p>
+                        <p id="p-contact" style="font-weight: 600;"></p>
+                    </div>
+                </div>
+
+                <div id="team-info" style="display: none; background: var(--bg-subtle); padding: 14px; border-radius: 10px; margin-bottom: 20px;">
+                    <p style="font-size: 0.85rem;"><strong>Team Name:</strong> <span id="p-team-name"></span></p>
+                    <p style="font-size: 0.85rem; margin-top: 4px;"><strong>Team Members:</strong> <span id="p-team-members"></span></p>
+                </div>
+
+                <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.15rem; margin-bottom: 12px; color: var(--academic-navy);">Registered Events (Max 3)</h3>
+                <div class="events-grid" id="registered-events" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));"></div>
+
+                <div style="background: var(--academic-gold-light); border: 1px solid #fde68a; border-radius: 10px; padding: 14px; margin-top: 24px; font-size: 0.86rem; color: #92400e;">
+                    <strong>Important:</strong> College ID cards are mandatory for all participants. Please carry your original College ID card along with this Gate Pass.
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="events-data.js"></script>
+    <script>
+        async function logout() {
+            await fetch('api.php?action=logout');
+            window.location.href = 'login.html';
+        }
+
+        async function loadProfile() {
+            try {
+                const res = await fetch('api.php?action=me');
+                if (!res.ok) {
+                    window.location.href = 'login.html';
+                    return;
+                }
+                const user = await res.json();
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('dashboard-content').style.display = 'block';
+
+                document.getElementById('pass-id').textContent = user.pass_id;
+                document.getElementById('p-name').textContent = user.full_name;
+                document.getElementById('p-college').textContent = user.college;
+                document.getElementById('p-dept').textContent = `${user.department} (${user.year_of_study})`;
+                document.getElementById('p-contact').textContent = `${user.email} • ${user.phone}`;
+
+                const badge = document.getElementById('status-badge');
+                badge.textContent = user.status;
+                badge.className = `badge badge-${user.status}`;
+
+                if (user.admin_notes) {
+                    document.getElementById('admin-notes-text').textContent = `Note: ${user.admin_notes}`;
+                }
+
+                if (user.team_name || user.team_members) {
+                    document.getElementById('team-info').style.display = 'block';
+                    document.getElementById('p-team-name').textContent = user.team_name || 'N/A';
+                    document.getElementById('p-team-members').textContent = user.team_members || 'N/A';
+                }
+
+                const evContainer = document.getElementById('registered-events');
+                user.events.forEach(evId => {
+                    const ev = NEXUS_EVENTS.find(e => e.id === evId);
+                    if (!ev) return;
+                    const div = document.createElement('div');
+                    div.className = 'event-card';
+                    div.style.padding = '14px';
+                    div.innerHTML = `
+                        <span class="event-tag ${ev.category === 'Technical' ? 'tag-tech' : 'tag-nontech'}">${ev.category}</span>
+                        <h4 style="font-family: 'Outfit', sans-serif; color: var(--academic-navy);">${ev.name}</h4>
+                        <p style="font-size: 0.8rem; margin: 4px 0 0;">Duration: ${ev.duration}<br>Staff: ${ev.staffInCharge}</p>
+                    `;
+                    evContainer.appendChild(div);
+                });
+            } catch (err) {
+                console.error(err);
+            }
+        }
+
+        loadProfile();
+    </script>
+</body>
+</html>

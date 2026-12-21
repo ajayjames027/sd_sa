@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Register | NEXUS Symposium</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="academic-bg"></div>
+    <div class="heritage-bar">
+        <span>ST. JOSEPH'S COLLEGE (AUTONOMOUS)</span> • B.VOC SOFTWARE DEVELOPMENT &amp; SYSTEM ADMINISTRATION
+    </div>
+
+    <nav class="navbar">
+        <a href="index.html" class="nav-brand">
+            <img src="college_logo.png" alt="Logo" onerror="this.style.display='none'">
+            <div class="nav-brand-text">
+                <h1>NEXUS</h1>
+                <p>B.Voc SD &amp; SA Symposium</p>
+            </div>
+        </a>
+        <div class="nav-links">
+            <a href="index.html">Home</a>
+            <a href="login.html">Participant Login</a>
+        </div>
+    </nav>
+
+    <div class="auth-wrapper" style="max-width: 680px;">
+        <div class="form-card">
+            <h2>Participant Registration</h2>
+            <p class="form-subtitle">Register for NEXUS Symposium. Each student may participate in a maximum of <strong>3 events</strong> only.</p>
+
+            <div id="alert-box" class="alert"></div>
+
+            <form id="register-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Full Name *</label>
+                        <input type="text" id="full_name" class="form-control" required placeholder="e.g. Arun Kumar">
+                    </div>
+                    <div class="form-group">
+                        <label>Email Address *</label>
+                        <input type="email" id="email" class="form-control" required placeholder="you@example.com">
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Password *</label>
+                        <input type="password" id="password" class="form-control" required minlength="6" placeholder="Min 6 characters">
+                    </div>
+                    <div class="form-group">
+                        <label>Phone Number *</label>
+                        <input type="tel" id="phone" class="form-control" required placeholder="10-digit mobile number">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>College Name *</label>
+                    <input type="text" id="college" class="form-control" required placeholder="e.g. St. Joseph's College (Autonomous)">
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Department *</label>
+                        <input type="text" id="department" class="form-control" required placeholder="e.g. B.Voc SD & SA / BCA / B.Sc CS">
+                    </div>
+                    <div class="form-group">
+                        <label>Year of Study *</label>
+                        <select id="year_of_study" class="form-control" required>
+                            <option value="">Select Year</option>
+                            <option value="I Year">I Year</option>
+                            <option value="II Year">II Year</option>
+                            <option value="III Year">III Year</option>
+                            <option value="PG I Year">PG I Year</option>
+                            <option value="PG II Year">PG II Year</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Select Events (Max 3 Events) * <span id="selected-count" style="color: var(--primary);">(0/3 selected)</span></label>
+                    <div class="event-checkbox-grid" id="events-checklist"></div>
+                </div>
+
+                <div id="team-section" style="display: none; background: var(--bg-subtle); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 16px; margin-bottom: 16px;">
+                    <h4 style="font-family: 'Outfit', sans-serif; color: var(--academic-navy); margin-bottom: 4px;">Team Details</h4>
+                    <p id="team-size-hint" style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px;"></p>
+                    <div class="form-group">
+                        <label>Team Name *</label>
+                        <input type="text" id="team_name" class="form-control" placeholder="Enter your team name">
+                    </div>
+                    <div id="team-members-inputs" class="form-row"></div>
+                </div>
+
+                <div style="background: var(--primary-light); border: 1px solid var(--primary-border); border-radius: 10px; padding: 14px; margin-bottom: 16px; font-size: 0.88rem;">
+                    <strong>Registration Fee Payment:</strong><br>
+                    After submitting this form, you will be redirected to the official St. Joseph's College payment portal
+                    (<a href="https://service.sjctni.edu/Seminar/25/index.php?programcode=SS16141947" target="_blank" style="color: var(--primary); font-weight: 600;">Pay Here</a>).
+                    If you have already paid, enter your Transaction / Reference ID below:
+                    <input type="text" id="payment_ref" class="form-control" style="margin-top: 8px;" placeholder="Payment Reference / Transaction ID (Optional)">
+                </div>
+
+                <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 8px;" id="submit-btn">Register &amp; Proceed to Payment →</button>
+            </form>
+
+            <p style="text-align: center; margin-top: 18px; font-size: 0.9rem; color: var(--text-muted);">
+                Already registered? <a href="login.html" style="color: var(--primary); font-weight: 600;">Login here</a>
+            </p>
+        </div>
+    </div>
+
+    <script src="events-data.js"></script>
+    <script>
+        const checklist = document.getElementById('events-checklist');
+        const countLabel = document.getElementById('selected-count');
+
+        NEXUS_EVENTS.forEach(ev => {
+            const label = document.createElement('label');
+            label.className = 'event-checkbox-item';
+            label.innerHTML = `
+                <input type="checkbox" name="events" value="${ev.id}" style="margin-top: 4px;">
+                <div>
+                    <div style="font-weight: 600; font-size: 0.9rem; color: var(--academic-navy);">${ev.name}</div>
+                    <div style="font-size: 0.76rem; color: var(--text-muted);">${ev.category} • ${ev.teamSize}</div>
+                </div>
+            `;
+            checklist.appendChild(label);
+        });
+
+        const TEAM_SIZES = {
+            'corporate-walk': 5,
+            'esports': 4,
+            'ipl-auction': 4,
+            'treasure-hunt': 4,
+            'quiz': 3,
+            'brain-not-found': 2,
+            'tech-pitch': 2,
+            'prompt-master': 1
+        };
+
+        function updateTeamSection(selectedIds) {
+            const maxTeam = Math.max(1, ...selectedIds.map(id => TEAM_SIZES[id] || 1));
+            const teamSection = document.getElementById('team-section');
+            const membersContainer = document.getElementById('team-members-inputs');
+            const hint = document.getElementById('team-size-hint');
+
+            if (maxTeam <= 1) {
+                teamSection.style.display = 'none';
+                membersContainer.innerHTML = '';
+                return;
+            }
+
+            teamSection.style.display = 'block';
+            hint.textContent = `Member 1 is you (the registrant). Enter up to ${maxTeam - 1} additional team member(s) below:`;
+            membersContainer.innerHTML = '';
+            for (let i = 2; i <= maxTeam; i++) {
+                const div = document.createElement('div');
+                div.className = 'form-group';
+                div.innerHTML = `
+                    <label>Member ${i} Name</label>
+                    <input type="text" class="form-control team-member-input" placeholder="Member ${i} full name">
+                `;
+                membersContainer.appendChild(div);
+            }
+        }
+
+        checklist.addEventListener('change', (e) => {
+            const checked = Array.from(document.querySelectorAll('input[name="events"]:checked'));
+            if (checked.length > 3) {
+                e.target.checked = false;
+                showAlert('Each student is permitted to participate in a maximum of THREE (3) events only.', 'error');
+                return;
+            }
+            countLabel.textContent = `(${checked.length}/3 selected)`;
+            updateTeamSection(checked.map(cb => cb.value));
+        });
+
+        function showAlert(msg, type) {
+            const box = document.getElementById('alert-box');
+            box.textContent = msg;
+            box.className = `alert alert-${type}`;
+            box.style.display = 'block';
+            box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+
+        document.getElementById('register-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const selectedEvents = Array.from(document.querySelectorAll('input[name="events"]:checked')).map(cb => cb.value);
+
+            if (selectedEvents.length === 0) {
+                return showAlert('Please select at least 1 event.', 'error');
+            }
+            if (selectedEvents.length > 3) {
+                return showAlert('Maximum 3 events allowed per participant.', 'error');
+            }
+
+            const btn = document.getElementById('submit-btn');
+            btn.disabled = true;
+            btn.textContent = 'Registering...';
+
+            const payload = {
+                full_name: document.getElementById('full_name').value,
+                email: document.getElementById('email').value,
+                password: document.getElementById('password').value,
+                phone: document.getElementById('phone').value,
+                college: document.getElementById('college').value,
+                department: document.getElementById('department').value,
+                year_of_study: document.getElementById('year_of_study').value,
+                events: selectedEvents,
+                team_name: document.getElementById('team_name').value,
+                team_members: Array.from(document.querySelectorAll('.team-member-input')).map(i => i.value.trim()).filter(Boolean).join(', '),
+                payment_ref: document.getElementById('payment_ref').value
+            };
+
+            try {
+                const res = await fetch('api.php?action=register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(payload)
+                });
+                const data = await res.json();
+                if (!res.ok) {
+                    showAlert(data.error || 'Registration failed.', 'error');
+                } else {
+                    showAlert(`Registration successful! Your Pass ID is ${data.pass_id}. Redirecting to official payment portal...`, 'success');
+                    setTimeout(() => {
+                        window.location.href = data.payment_url || 'https://service.sjctni.edu/Seminar/25/index.php?programcode=SS16141947';
+                    }, 1800);
+                }
+            } catch (err) {
+                showAlert('Network error. Please try again.', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Complete Registration';
+            }
+        });
+    </script>
+</body>
+</html>
