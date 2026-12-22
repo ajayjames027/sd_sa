@@ -185,13 +185,30 @@
             renderTable();
         }
 
+        function countParticipantMeals(p) {
+            let veg = p.meal_preference === 'Veg' ? 1 : 0;
+            let nonVeg = p.meal_preference === 'Non Veg' ? 1 : 0;
+            if (p.team_members) {
+                veg += (p.team_members.match(/\(Veg\)/gi) || []).length;
+                nonVeg += (p.team_members.match(/\(Non Veg\)/gi) || []).length;
+            }
+            return { veg, nonVeg };
+        }
+
         function updateStats() {
             document.getElementById('stat-total').textContent = allParticipants.length;
             document.getElementById('stat-pending').textContent = allParticipants.filter(p => p.status === 'pending').length;
             document.getElementById('stat-approved').textContent = allParticipants.filter(p => p.status === 'approved').length;
             document.getElementById('stat-rejected').textContent = allParticipants.filter(p => p.status === 'rejected').length;
-            document.getElementById('stat-veg').textContent = allParticipants.filter(p => p.meal_preference === 'Veg').length;
-            document.getElementById('stat-nonveg').textContent = allParticipants.filter(p => p.meal_preference === 'Non Veg').length;
+            let totalVeg = 0;
+            let totalNonVeg = 0;
+            allParticipants.forEach(p => {
+                const counts = countParticipantMeals(p);
+                totalVeg += counts.veg;
+                totalNonVeg += counts.nonVeg;
+            });
+            document.getElementById('stat-veg').textContent = totalVeg;
+            document.getElementById('stat-nonveg').textContent = totalNonVeg;
         }
 
         function renderTable() {
@@ -205,7 +222,10 @@
             const filtered = allParticipants.filter(p => {
                 const matchesStatus = statusFilter === 'all' || p.status === statusFilter;
                 const matchesEvent = eventFilter === 'all' || p.events.includes(eventFilter);
-                const matchesMeal = mealFilter === 'all' || p.meal_preference === mealFilter;
+                const mealCounts = countParticipantMeals(p);
+                const matchesMeal = mealFilter === 'all' ||
+                    (mealFilter === 'Veg' && mealCounts.veg > 0) ||
+                    (mealFilter === 'Non Veg' && mealCounts.nonVeg > 0);
                 const matchesQuery = !query ||
                     p.full_name.toLowerCase().includes(query) ||
                     (p.pass_id && p.pass_id.toLowerCase().includes(query)) ||
@@ -231,6 +251,10 @@
                     : p.meal_preference === 'Non Veg'
                         ? '<span class="badge" style="background: #fee2e2; color: #b91c1c;">Non Veg</span>'
                         : '<span style="color: var(--text-muted);">-</span>';
+                const mealCounts = countParticipantMeals(p);
+                const teamMealSummary = (p.team_members && (/\(Veg\)/i.test(p.team_members) || /\(Non Veg\)/i.test(p.team_members)))
+                    ? `<div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 4px;">Total: ${mealCounts.veg} Veg, ${mealCounts.nonVeg} Non Veg</div>`
+                    : '';
 
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
@@ -243,7 +267,7 @@
                         <div>${p.college}</div>
                         <div style="font-size: 0.78rem; color: var(--text-muted);">${p.department} (${p.year_of_study})</div>
                     </td>
-                    <td>${mealBadge}</td>
+                    <td>${mealBadge}${teamMealSummary}</td>
                     <td style="max-width: 240px;">
                         <div>${eventNames}</div>
                         ${p.team_name ? `<div style="font-size: 0.78rem; color: var(--primary); font-weight: 600; margin-top: 4px;">Team: ${p.team_name}</div>` : ''}

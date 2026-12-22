@@ -162,14 +162,25 @@
             }
 
             teamSection.style.display = 'block';
-            hint.textContent = `Member 1 is you (the registrant). Enter up to ${maxTeam - 1} additional team member(s) below:`;
+            hint.textContent = `Member 1 is you (the registrant). Enter up to ${maxTeam - 1} additional team member(s) and their lunch meal preference below:`;
             membersContainer.innerHTML = '';
             for (let i = 2; i <= maxTeam; i++) {
                 const div = document.createElement('div');
-                div.className = 'form-group';
+                div.className = 'form-group team-member-row';
+                div.style.cssText = 'grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 160px; gap: 10px; align-items: end;';
                 div.innerHTML = `
-                    <label>Member ${i} Name</label>
-                    <input type="text" class="form-control team-member-input" placeholder="Member ${i} full name">
+                    <div>
+                        <label>Member ${i} Name</label>
+                        <input type="text" class="form-control team-member-input" placeholder="Member ${i} full name">
+                    </div>
+                    <div>
+                        <label>Member ${i} Meal</label>
+                        <select class="form-control team-member-meal">
+                            <option value="">Meal (Veg/Non Veg)</option>
+                            <option value="Veg">Veg</option>
+                            <option value="Non Veg">Non Veg</option>
+                        </select>
+                    </div>
                 `;
                 membersContainer.appendChild(div);
             }
@@ -209,6 +220,18 @@
                 return showAlert('Maximum 3 events allowed per participant.', 'error');
             }
 
+            const teamMemberEntries = [];
+            for (const row of document.querySelectorAll('.team-member-row')) {
+                const name = row.querySelector('.team-member-input').value.trim();
+                const meal = row.querySelector('.team-member-meal').value;
+                if (name) {
+                    if (!meal) {
+                        return showAlert(`Please select a lunch meal preference (Veg or Non Veg) for team member "${name}".`, 'error');
+                    }
+                    teamMemberEntries.push(`${name} (${meal})`);
+                }
+            }
+
             const btn = document.getElementById('submit-btn');
             btn.disabled = true;
             btn.textContent = 'Registering...';
@@ -224,7 +247,7 @@
                 meal_preference: document.getElementById('meal_preference').value,
                 events: selectedEvents,
                 team_name: document.getElementById('team_name').value,
-                team_members: Array.from(document.querySelectorAll('.team-member-input')).map(i => i.value.trim()).filter(Boolean).join(', '),
+                team_members: teamMemberEntries.join(', '),
                 payment_ref: document.getElementById('payment_ref').value
             };
 
