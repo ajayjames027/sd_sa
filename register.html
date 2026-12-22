@@ -80,6 +80,15 @@
                 </div>
 
                 <div class="form-group">
+                    <label>Lunch Meal Preference *</label>
+                    <select id="meal_preference" class="form-control" required>
+                        <option value="">Select Meal Preference</option>
+                        <option value="Veg">Veg</option>
+                        <option value="Non Veg">Non Veg</option>
+                    </select>
+                </div>
+
+                <div class="form-group">
                     <label>Select Events (Max 3 Events) * <span id="selected-count" style="color: var(--primary);">(0/3 selected)</span></label>
                     <div class="event-checkbox-grid" id="events-checklist"></div>
                 </div>
@@ -177,9 +186,13 @@
             updateTeamSection(checked.map(cb => cb.value));
         });
 
-        function showAlert(msg, type) {
+        function showAlert(msg, type, isHtml = false) {
             const box = document.getElementById('alert-box');
-            box.textContent = msg;
+            if (isHtml) {
+                box.innerHTML = msg;
+            } else {
+                box.textContent = msg;
+            }
             box.className = `alert alert-${type}`;
             box.style.display = 'block';
             box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -208,6 +221,7 @@
                 college: document.getElementById('college').value,
                 department: document.getElementById('department').value,
                 year_of_study: document.getElementById('year_of_study').value,
+                meal_preference: document.getElementById('meal_preference').value,
                 events: selectedEvents,
                 team_name: document.getElementById('team_name').value,
                 team_members: Array.from(document.querySelectorAll('.team-member-input')).map(i => i.value.trim()).filter(Boolean).join(', '),
@@ -224,10 +238,17 @@
                 if (!res.ok) {
                     showAlert(data.error || 'Registration failed.', 'error');
                 } else {
-                    showAlert(`Registration successful! Your Pass ID is ${data.pass_id}. Redirecting to official payment portal...`, 'success');
+                    const whatsappUrl = 'https://chat.whatsapp.com/CSZlMQQJl76CzhAjxG6A5w';
+                    showAlert(
+                        `Registration successful! Your Pass ID is <strong>${data.pass_id}</strong>.<br>` +
+                        `Join the Participants WhatsApp Group: <a href="${whatsappUrl}" target="_blank" rel="noopener noreferrer" style="color: inherit; font-weight: 700; text-decoration: underline;">Click here to join</a> (also available in your Participant Dashboard).<br>` +
+                        `Redirecting to official payment portal...`,
+                        'success',
+                        true
+                    );
                     setTimeout(() => {
                         window.location.href = data.payment_url || 'https://service.sjctni.edu/Seminar/25/index.php?programcode=SS16141947';
-                    }, 1800);
+                    }, 2500);
                 }
             } catch (err) {
                 showAlert('Network error. Please try again.', 'error');

@@ -29,6 +29,7 @@ function getDB() {
                 college VARCHAR(255) NOT NULL,
                 department VARCHAR(150) NOT NULL,
                 year_of_study VARCHAR(50) NOT NULL,
+                meal_preference ENUM('Veg', 'Non Veg') DEFAULT NULL,
                 events TEXT NOT NULL,
                 team_name VARCHAR(150) DEFAULT NULL,
                 team_members TEXT DEFAULT NULL,
@@ -38,6 +39,11 @@ function getDB() {
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
         ");
+        // Ensure meal_preference column exists on pre-existing tables
+        $col = $pdo->query("SHOW COLUMNS FROM participants LIKE 'meal_preference'")->fetch();
+        if (!$col) {
+            $pdo->exec("ALTER TABLE participants ADD COLUMN meal_preference ENUM('Veg', 'Non Veg') DEFAULT NULL AFTER year_of_study");
+        }
     }
     return $pdo;
 }

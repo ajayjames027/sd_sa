@@ -11,6 +11,7 @@ CREATE TABLE IF NOT EXISTS `participants` (
   `college` VARCHAR(255) NOT NULL,
   `department` VARCHAR(150) NOT NULL,
   `year_of_study` VARCHAR(50) NOT NULL,
+  `meal_preference` ENUM('Veg', 'Non Veg') DEFAULT NULL,
   `events` TEXT NOT NULL,
   `team_name` VARCHAR(150) DEFAULT NULL,
   `team_members` TEXT DEFAULT NULL,

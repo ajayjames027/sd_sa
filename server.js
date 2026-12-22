@@ -57,6 +57,7 @@ async function initDB() {
                 college VARCHAR(255) NOT NULL,
                 department VARCHAR(150) NOT NULL,
                 year_of_study VARCHAR(50) NOT NULL,
+                meal_preference ENUM('Veg', 'Non Veg') DEFAULT NULL,
                 events TEXT NOT NULL,
                 team_name VARCHAR(150),
                 team_members TEXT,
@@ -65,6 +66,10 @@ async function initDB() {
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
         `);
+        const [cols] = await mysqlPool.query("SHOW COLUMNS FROM participants LIKE 'meal_preference'");
+        if (cols.length === 0) {
+            await mysqlPool.query("ALTER TABLE participants ADD COLUMN meal_preference ENUM('Veg', 'Non Veg') DEFAULT NULL AFTER year_of_study");
+        }
         console.log(`Connected to MySQL database: ${process.env.DB_NAME}`);
     } else {
         const dbPath = path.join(__dirname, 'nexus.db');
@@ -81,6 +86,7 @@ async function initDB() {
                     college TEXT NOT NULL,
                     department TEXT NOT NULL,
                     year_of_study TEXT NOT NULL,
+                    meal_preference TEXT,
                     events TEXT NOT NULL,
                     team_name TEXT,
                     team_members TEXT,
@@ -90,6 +96,10 @@ async function initDB() {
                 )
             `, (err) => (err ? reject(err) : resolve()));
         });
+        const sqliteCols = await dbAll('PRAGMA table_info(participants)');
+        if (!sqliteCols.some(c => c.name === 'meal_preference')) {
+            await dbRun('ALTER TABLE participants ADD COLUMN meal_preference TEXT');
+        }
         console.log('Connected to SQLite database: nexus.db');
     }
 }
@@ -159,11 +169,15 @@ app.post('/api/register', async (req, res) => {
     try {
         const {
             full_name, email, password, phone, college,
-            department, year_of_study, events, team_name, team_members
+            department, year_of_study, meal_preference, events, team_name, team_members
         } = req.body;
 
-        if (!full_name || !email || !password || !phone || !college || !department || !year_of_study) {
+        if (!full_name || !email || !password || !phone || !college || !department || !year_of_study || !meal_preference) {
             return res.status(400).json({ error: 'All required fields must be filled.' });
+        }
+        const normalizedMeal = meal_preference.trim();
+        if (!['Veg', 'Non Veg'].includes(normalizedMeal)) {
+            return res.status(400).json({ error: 'Please select a valid lunch meal preference (Veg or Non Veg).' });
         }
         if (!Array.isArray(events) || events.length === 0) {
             return res.status(400).json({ error: 'Please select at least 1 event.' });
@@ -180,8 +194,8 @@ app.post('/api/register', async (req, res) => {
 
         const hashedPassword = hashPassword(password);
         const result = await dbRun(
-            `INSERT INTO participants (full_name, email, password, phone, college, department, year_of_study, events, team_name, team_members)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+            `INSERT INTO participants (full_name, email, password, phone, college, department, year_of_study, meal_preference, events, team_name, team_members)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
             [
                 full_name.trim(),
                 normalizedEmail,
@@ -190,6 +204,7 @@ app.post('/api/register', async (req, res) => {
                 college.trim(),
                 department.trim(),
                 year_of_study.trim(),
+                normalizedMeal,
                 JSON.stringify(events),
                 team_name ? team_name.trim() : null,
                 team_members ? team_members.trim() : null
@@ -243,7 +258,7 @@ app.post('/api/login', async (req, res) => {
 app.get('/api/me', authenticateUser, async (req, res) => {
     try {
         const user = await dbGet(
-            'SELECT id, pass_id, full_name, email, phone, college, department, year_of_study, events, team_name, team_members, status, admin_notes, created_at FROM participants WHERE id = ?',
+            'SELECT id, pass_id, full_name, email, phone, college, department, year_of_study, meal_preference, events, team_name, team_members, status, admin_notes, created_at FROM participants WHERE id = ?',
             [req.user.id]
         );
         if (!user) return res.status(404).json({ error: 'Participant not found.' });
@@ -269,7 +284,7 @@ app.post('/api/admin/login', (req, res) => {
 app.get('/api/admin/participants', authenticateAdmin, async (req, res) => {
     try {
         const rows = await dbAll(
-            'SELECT id, pass_id, full_name, email, phone, college, department, year_of_study, events, team_name, team_members, status, admin_notes, created_at FROM participants ORDER BY created_at DESC'
+            'SELECT id, pass_id, full_name, email, phone, college, department, year_of_study, meal_preference, events, team_name, team_members, status, admin_notes, created_at FROM participants ORDER BY created_at DESC'
         );
         res.json(rows.map(r => ({ ...r, events: JSON.parse(r.events || '[]') })));
     } catch (err) {

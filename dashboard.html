@@ -61,6 +61,10 @@
                         <p style="font-size: 0.8rem; color: var(--text-muted);">Contact</p>
                         <p id="p-contact" style="font-weight: 600;"></p>
                     </div>
+                    <div>
+                        <p style="font-size: 0.8rem; color: var(--text-muted);">Lunch Meal Preference</p>
+                        <p id="p-meal" style="font-weight: 600;"></p>
+                    </div>
                 </div>
 
                 <div id="team-info" style="display: none; background: var(--bg-subtle); padding: 14px; border-radius: 10px; margin-bottom: 20px;">
@@ -71,7 +75,15 @@
                 <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.15rem; margin-bottom: 12px; color: var(--academic-navy);">Registered Events (Max 3)</h3>
                 <div class="events-grid" id="registered-events" style="grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));"></div>
 
-                <div style="background: var(--academic-gold-light); border: 1px solid #fde68a; border-radius: 10px; padding: 14px; margin-top: 24px; font-size: 0.86rem; color: #92400e;">
+                <div class="no-print" style="background: #ecfdf5; border: 1px solid #a7f3d0; border-radius: 10px; padding: 16px; margin-top: 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px;">
+                    <div>
+                        <strong style="color: #065f46;">Official Participants WhatsApp Group</strong>
+                        <p style="font-size: 0.85rem; color: #047857; margin: 4px 0 0;">Join the NEXUS Symposium WhatsApp group for event updates, schedules, and announcements.</p>
+                    </div>
+                    <a href="https://chat.whatsapp.com/CSZlMQQJl76CzhAjxG6A5w" target="_blank" rel="noopener noreferrer" class="btn btn-sm" style="background: #16a34a; color: #ffffff; text-decoration: none; font-weight: 600;">Join WhatsApp Group →</a>
+                </div>
+
+                <div style="background: var(--academic-gold-light); border: 1px solid #fde68a; border-radius: 10px; padding: 14px; margin-top: 16px; font-size: 0.86rem; color: #92400e;">
                     <strong>Important:</strong> College ID cards are mandatory for all participants. Please carry your original College ID card along with this Gate Pass.
                 </div>
             </div>
@@ -101,6 +113,7 @@
                 document.getElementById('p-college').textContent = user.college;
                 document.getElementById('p-dept').textContent = `${user.department} (${user.year_of_study})`;
                 document.getElementById('p-contact').textContent = `${user.email} • ${user.phone}`;
+                document.getElementById('p-meal').textContent = user.meal_preference || 'Not specified';
 
                 const badge = document.getElementById('status-badge');
                 badge.textContent = user.status;

@@ -65,6 +65,14 @@
                 <h3 id="stat-rejected" style="color: var(--danger);">0</h3>
                 <p>Rejected</p>
             </div>
+            <div class="stat-card">
+                <h3 id="stat-veg" style="color: #15803d;">0</h3>
+                <p>Veg Lunch</p>
+            </div>
+            <div class="stat-card">
+                <h3 id="stat-nonveg" style="color: #b45309;">0</h3>
+                <p>Non Veg Lunch</p>
+            </div>
         </div>
 
         <div style="display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 18px;">
@@ -78,6 +86,11 @@
                 <option value="approved">Approved</option>
                 <option value="rejected">Rejected</option>
             </select>
+            <select id="meal-filter" class="form-control" style="max-width: 160px;">
+                <option value="all">All Meals</option>
+                <option value="Veg">Veg</option>
+                <option value="Non Veg">Non Veg</option>
+            </select>
             <button class="btn btn-outline btn-sm" onclick="fetchParticipants()">Refresh</button>
         </div>
 
@@ -88,6 +101,7 @@
                         <th>Pass ID</th>
                         <th>Participant</th>
                         <th>College &amp; Dept</th>
+                        <th>Meal</th>
                         <th>Events (Max 3)</th>
                         <th>Status</th>
                         <th>Actions</th>
@@ -163,29 +177,33 @@
             document.getElementById('stat-pending').textContent = allParticipants.filter(p => p.status === 'pending').length;
             document.getElementById('stat-approved').textContent = allParticipants.filter(p => p.status === 'approved').length;
             document.getElementById('stat-rejected').textContent = allParticipants.filter(p => p.status === 'rejected').length;
+            document.getElementById('stat-veg').textContent = allParticipants.filter(p => p.meal_preference === 'Veg').length;
+            document.getElementById('stat-nonveg').textContent = allParticipants.filter(p => p.meal_preference === 'Non Veg').length;
         }
 
         function renderTable() {
             const query = document.getElementById('search-input').value.toLowerCase();
             const eventFilter = document.getElementById('event-filter').value;
             const statusFilter = document.getElementById('status-filter').value;
+            const mealFilter = document.getElementById('meal-filter').value;
             const tbody = document.getElementById('participants-tbody');
             tbody.innerHTML = '';
 
             const filtered = allParticipants.filter(p => {
                 const matchesStatus = statusFilter === 'all' || p.status === statusFilter;
                 const matchesEvent = eventFilter === 'all' || p.events.includes(eventFilter);
+                const matchesMeal = mealFilter === 'all' || p.meal_preference === mealFilter;
                 const matchesQuery = !query ||
                     p.full_name.toLowerCase().includes(query) ||
                     (p.pass_id && p.pass_id.toLowerCase().includes(query)) ||
                     p.college.toLowerCase().includes(query) ||
                     p.email.toLowerCase().includes(query) ||
                     (p.team_name && p.team_name.toLowerCase().includes(query));
-                return matchesStatus && matchesEvent && matchesQuery;
+                return matchesStatus && matchesEvent && matchesMeal && matchesQuery;
             });
 
             if (filtered.length === 0) {
-                tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding: 24px; color: var(--text-muted);">No registrations found.</td></tr>';
+                tbody.innerHTML = '<tr><td colspan="7" style="text-align:center; padding: 24px; color: var(--text-muted);">No registrations found.</td></tr>';
                 return;
             }
 
@@ -194,6 +212,12 @@
                     const ev = NEXUS_EVENTS.find(e => e.id === id);
                     return ev ? ev.name : id;
                 }).join(', ');
+
+                const mealBadge = p.meal_preference === 'Veg'
+                    ? '<span class="badge" style="background: #dcfce7; color: #15803d;">Veg</span>'
+                    : p.meal_preference === 'Non Veg'
+                        ? '<span class="badge" style="background: #fee2e2; color: #b91c1c;">Non Veg</span>'
+                        : '<span style="color: var(--text-muted);">-</span>';
 
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
@@ -206,6 +230,7 @@
                         <div>${p.college}</div>
                         <div style="font-size: 0.78rem; color: var(--text-muted);">${p.department} (${p.year_of_study})</div>
                     </td>
+                    <td>${mealBadge}</td>
                     <td style="max-width: 240px;">
                         <div>${eventNames}</div>
                         ${p.team_name ? `<div style="font-size: 0.78rem; color: var(--primary); font-weight: 600; margin-top: 4px;">Team: ${p.team_name}</div>` : ''}
@@ -254,6 +279,7 @@
         document.getElementById('search-input').addEventListener('input', renderTable);
         document.getElementById('event-filter').addEventListener('change', renderTable);
         document.getElementById('status-filter').addEventListener('change', renderTable);
+        document.getElementById('meal-filter').addEventListener('change', renderTable);
     </script>
 </body>
 </html>

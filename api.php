@@ -29,13 +29,17 @@ try {
         $college = trim($data['college'] ?? '');
         $department = trim($data['department'] ?? '');
         $year = trim($data['year_of_study'] ?? '');
+        $mealPreference = trim($data['meal_preference'] ?? '');
         $events = $data['events'] ?? [];
         $teamName = trim($data['team_name'] ?? '') ?: null;
         $teamMembers = trim($data['team_members'] ?? '') ?: null;
         $paymentRef = trim($data['payment_ref'] ?? '') ?: null;
 
-        if (!$fullName || !$email || !$password || !$phone || !$college || !$department || !$year) {
+        if (!$fullName || !$email || !$password || !$phone || !$college || !$department || !$year || !$mealPreference) {
             jsonResponse(['error' => 'All required fields must be filled.'], 400);
+        }
+        if (!in_array($mealPreference, ['Veg', 'Non Veg'], true)) {
+            jsonResponse(['error' => 'Please select a valid lunch meal preference (Veg or Non Veg).'], 400);
         }
         if (!is_array($events) || count($events) === 0) {
             jsonResponse(['error' => 'Please select at least 1 event.'], 400);
@@ -52,11 +56,11 @@ try {
 
         $hash = password_hash($password, PASSWORD_DEFAULT);
         $stmt = $pdo->prepare('
-            INSERT INTO participants (full_name, email, password, phone, college, department, year_of_study, events, team_name, team_members, payment_ref)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO participants (full_name, email, password, phone, college, department, year_of_study, meal_preference, events, team_name, team_members, payment_ref)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ');
         $stmt->execute([
-            $fullName, $email, $hash, $phone, $college, $department, $year,
+            $fullName, $email, $hash, $phone, $college, $department, $year, $mealPreference,
             json_encode(array_values($events)), $teamName, $teamMembers, $paymentRef
         ]);
 
@@ -105,7 +109,7 @@ try {
         if (empty($_SESSION['user_id'])) {
             jsonResponse(['error' => 'Unauthorized'], 401);
         }
-        $stmt = $pdo->prepare('SELECT id, pass_id, full_name, email, phone, college, department, year_of_study, events, team_name, team_members, payment_ref, status, admin_notes, created_at FROM participants WHERE id = ?');
+        $stmt = $pdo->prepare('SELECT id, pass_id, full_name, email, phone, college, department, year_of_study, meal_preference, events, team_name, team_members, payment_ref, status, admin_notes, created_at FROM participants WHERE id = ?');
         $stmt->execute([$_SESSION['user_id']]);
         $user = $stmt->fetch();
         if (!$user) {
@@ -140,7 +144,7 @@ try {
         if (empty($_SESSION['is_admin'])) {
             jsonResponse(['error' => 'Unauthorized'], 401);
         }
-        $rows = $pdo->query('SELECT id, pass_id, full_name, email, phone, college, department, year_of_study, events, team_name, team_members, payment_ref, status, admin_notes, created_at FROM participants ORDER BY created_at DESC')->fetchAll();
+        $rows = $pdo->query('SELECT id, pass_id, full_name, email, phone, college, department, year_of_study, meal_preference, events, team_name, team_members, payment_ref, status, admin_notes, created_at FROM participants ORDER BY created_at DESC')->fetchAll();
         foreach ($rows as &$r) {
             $r['events'] = json_decode($r['events'] ?: '[]', true);
         }
