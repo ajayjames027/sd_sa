@@ -123,6 +123,7 @@
                 </div>
                 <button class="modal-close" onclick="closeUniqueModal()">&times;</button>
             </div>
+            <div id="unique-summary-bar" style="display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 14px;"></div>
             <div style="display: flex; gap: 10px; margin-bottom: 14px;">
                 <button class="btn btn-outline btn-sm" onclick="downloadUniqueCSV()">Download CSV</button>
             </div>
@@ -133,6 +134,8 @@
                             <th>#</th>
                             <th>Participant Name</th>
                             <th>College</th>
+                            <th>Food Preference</th>
+                            <th>Events (Count)</th>
                         </tr>
                     </thead>
                     <tbody id="unique-tbody"></tbody>
@@ -367,43 +370,67 @@
 
         function getUniqueParticipants() {
             const seen = new Map();
-            const addEntry = (rawName, college) => {
+            const addEntry = (rawName, college, fallbackMeal, eventIds) => {
+                const mealMatch = (rawName || '').match(/\((Veg|Non Veg)\)\s*$/i);
+                const meal = mealMatch ? mealMatch[1] : (fallbackMeal || '-');
                 const name = (rawName || '').replace(/\s*\((Veg|Non Veg)\)\s*$/i, '').trim();
                 const col = (college || '').trim();
                 if (!name) return;
                 const key = `${name.toLowerCase()}|${col.toLowerCase()}`;
                 if (!seen.has(key)) {
-                    seen.set(key, { name, college: col });
+                    seen.set(key, { name, college: col, meal, events: new Set() });
                 }
+                const entry = seen.get(key);
+                if (entry.meal === '-' && meal !== '-') entry.meal = meal;
+                (eventIds || []).forEach(id => entry.events.add(id));
             };
 
             allParticipants.forEach(p => {
-                addEntry(p.full_name, p.college);
+                addEntry(p.full_name, p.college, p.meal_preference, p.events || []);
                 if (p.team_members) {
                     if (p.team_members.trim().startsWith('{')) {
                         try {
                             const parsed = JSON.parse(p.team_members);
-                            Object.values(parsed).forEach(info => {
-                                (info.members || []).forEach(m => addEntry(m, p.college));
+                            Object.entries(parsed).forEach(([evId, info]) => {
+                                (info.members || []).forEach(m => addEntry(m, p.college, '', [evId]));
                             });
                         } catch {}
                     } else {
-                        p.team_members.split(',').forEach(m => addEntry(m, p.college));
+                        p.team_members.split(',').forEach(m => addEntry(m, p.college, '', p.events || []));
                     }
                 }
             });
 
-            return Array.from(seen.values()).sort((a, b) => a.name.localeCompare(b.name));
+            return Array.from(seen.values())
+                .map(item => ({ name: item.name, college: item.college, meal: item.meal, eventCount: item.events.size }))
+                .sort((a, b) => a.name.localeCompare(b.name));
         }
 
         function openUniqueModal() {
             uniqueParticipantsList = getUniqueParticipants();
             document.getElementById('unique-count-text').textContent = `Total Unique Participants: ${uniqueParticipantsList.length}`;
+
+            const vegCount = uniqueParticipantsList.filter(i => /^veg$/i.test(i.meal)).length;
+            const nonVegCount = uniqueParticipantsList.filter(i => /^non veg$/i.test(i.meal)).length;
+            const countBuckets = {};
+            uniqueParticipantsList.forEach(i => {
+                countBuckets[i.eventCount] = (countBuckets[i.eventCount] || 0) + 1;
+            });
+            const bucketBadges = Object.keys(countBuckets).sort((a, b) => a - b)
+                .map(c => `<span class="badge" style="background: var(--primary-light); color: var(--primary);">${c} Event${c > 1 ? 's' : ''}: ${countBuckets[c]}</span>`)
+                .join('');
+
+            document.getElementById('unique-summary-bar').innerHTML = `
+                <span class="badge" style="background: #dcfce7; color: #15803d;">Veg: ${vegCount}</span>
+                <span class="badge" style="background: #fee2e2; color: #b91c1c;">Non Veg: ${nonVegCount}</span>
+                ${bucketBadges}
+            `;
+
             const tbody = document.getElementById('unique-tbody');
             tbody.innerHTML = '';
             uniqueParticipantsList.forEach((item, idx) => {
                 const tr = document.createElement('tr');
-                tr.innerHTML = `<td>${idx + 1}</td><td><strong>${item.name}</strong></td><td>${item.college}</td>`;
+                tr.innerHTML = `<td>${idx + 1}</td><td><strong>${item.name}</strong></td><td>${item.college}</td><td>${item.meal}</td><td><strong>${item.eventCount}</strong></td>`;
                 tbody.appendChild(tr);
             });
             document.getElementById('unique-modal').classList.add('active');
@@ -414,9 +441,9 @@
         }
 
         function downloadUniqueCSV() {
-            const rows = [['S.No', 'Participant Name', 'College']];
+            const rows = [['S.No', 'Participant Name', 'College', 'Food Preference', 'Event Count']];
             uniqueParticipantsList.forEach((item, idx) => {
-                rows.push([idx + 1, `"${item.name.replace(/"/g, '""')}"`, `"${item.college.replace(/"/g, '""')}"`]);
+                rows.push([idx + 1, `"${item.name.replace(/"/g, '""')}"`, `"${item.college.replace(/"/g, '""')}"`, item.meal, item.eventCount]);
             });
             const csv = rows.map(r => r.join(',')).join('\n');
             const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
