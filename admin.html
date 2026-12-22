@@ -92,6 +92,7 @@
                 <option value="Non Veg">Non Veg</option>
             </select>
             <button class="btn btn-outline btn-sm" onclick="fetchParticipants()">Refresh</button>
+            <button class="btn btn-primary btn-sm" onclick="openUniqueModal()">Unique Participants (Name &amp; College)</button>
         </div>
 
         <div class="table-wrap">
@@ -109,6 +110,34 @@
                 </thead>
                 <tbody id="participants-tbody"></tbody>
             </table>
+        </div>
+    </div>
+
+    <!-- Unique Participants Modal -->
+    <div class="modal-overlay" id="unique-modal">
+        <div class="modal-box" style="max-width: 720px;">
+            <div class="modal-header">
+                <div>
+                    <h3 style="font-family: 'Outfit', sans-serif; font-size: 1.35rem; color: var(--academic-navy);">Unique Participants (Name &amp; College)</h3>
+                    <p id="unique-count-text" style="font-size: 0.85rem; color: var(--text-muted); margin-top: 2px;"></p>
+                </div>
+                <button class="modal-close" onclick="closeUniqueModal()">&times;</button>
+            </div>
+            <div style="display: flex; gap: 10px; margin-bottom: 14px;">
+                <button class="btn btn-outline btn-sm" onclick="downloadUniqueCSV()">Download CSV</button>
+            </div>
+            <div class="table-wrap" style="max-height: 55vh; overflow-y: auto;">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Participant Name</th>
+                            <th>College</th>
+                        </tr>
+                    </thead>
+                    <tbody id="unique-tbody"></tbody>
+                </table>
+            </div>
         </div>
     </div>
 
@@ -333,6 +362,75 @@
         document.getElementById('search-input').addEventListener('input', renderTable);
         document.getElementById('event-filter').addEventListener('change', renderTable);
         document.getElementById('status-filter').addEventListener('change', renderTable);
+
+        let uniqueParticipantsList = [];
+
+        function getUniqueParticipants() {
+            const seen = new Map();
+            const addEntry = (rawName, college) => {
+                const name = (rawName || '').replace(/\s*\((Veg|Non Veg)\)\s*$/i, '').trim();
+                const col = (college || '').trim();
+                if (!name) return;
+                const key = `${name.toLowerCase()}|${col.toLowerCase()}`;
+                if (!seen.has(key)) {
+                    seen.set(key, { name, college: col });
+                }
+            };
+
+            allParticipants.forEach(p => {
+                addEntry(p.full_name, p.college);
+                if (p.team_members) {
+                    if (p.team_members.trim().startsWith('{')) {
+                        try {
+                            const parsed = JSON.parse(p.team_members);
+                            Object.values(parsed).forEach(info => {
+                                (info.members || []).forEach(m => addEntry(m, p.college));
+                            });
+                        } catch {}
+                    } else {
+                        p.team_members.split(',').forEach(m => addEntry(m, p.college));
+                    }
+                }
+            });
+
+            return Array.from(seen.values()).sort((a, b) => a.name.localeCompare(b.name));
+        }
+
+        function openUniqueModal() {
+            uniqueParticipantsList = getUniqueParticipants();
+            document.getElementById('unique-count-text').textContent = `Total Unique Participants: ${uniqueParticipantsList.length}`;
+            const tbody = document.getElementById('unique-tbody');
+            tbody.innerHTML = '';
+            uniqueParticipantsList.forEach((item, idx) => {
+                const tr = document.createElement('tr');
+                tr.innerHTML = `<td>${idx + 1}</td><td><strong>${item.name}</strong></td><td>${item.college}</td>`;
+                tbody.appendChild(tr);
+            });
+            document.getElementById('unique-modal').classList.add('active');
+        }
+
+        function closeUniqueModal() {
+            document.getElementById('unique-modal').classList.remove('active');
+        }
+
+        function downloadUniqueCSV() {
+            const rows = [['S.No', 'Participant Name', 'College']];
+            uniqueParticipantsList.forEach((item, idx) => {
+                rows.push([idx + 1, `"${item.name.replace(/"/g, '""')}"`, `"${item.college.replace(/"/g, '""')}"`]);
+            });
+            const csv = rows.map(r => r.join(',')).join('\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'nexus_unique_participants.csv';
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        document.getElementById('unique-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'unique-modal') closeUniqueModal();
+        });
         document.getElementById('meal-filter').addEventListener('change', renderTable);
     </script>
 </body>
