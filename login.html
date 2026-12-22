@@ -72,6 +72,9 @@
                     alertBox.className = 'alert alert-error';
                     alertBox.style.display = 'block';
                 } else {
+                    if (data.token) {
+                        localStorage.setItem('nexus_user_token', data.token);
+                    }
                     window.location.href = 'dashboard.html';
                 }
             } catch (err) {

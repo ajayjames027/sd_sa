@@ -8,6 +8,7 @@ define('DB_PASS', 'Freewill@26');
 define('ADMIN_USER', 'admin');
 define('ADMIN_PASS', 'nexus@2026');
 define('PAYMENT_URL', 'https://service.sjctni.edu/Seminar/25/index.php?programcode=SS16141947');
+define('APP_SECRET', 'nexus_sjc_bvoc_hmac_secret_2026');
 
 function getDB() {
     static $pdo = null;

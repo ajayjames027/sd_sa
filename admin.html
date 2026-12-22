@@ -116,7 +116,13 @@
     <script>
         let allParticipants = [];
 
+        function adminAuthHeaders(extra = {}) {
+            const token = localStorage.getItem('nexus_admin_token');
+            return token ? { ...extra, 'Authorization': `Bearer ${token}` } : extra;
+        }
+
         async function adminLogout() {
+            localStorage.removeItem('nexus_admin_token');
             await fetch('api.php?action=admin_logout');
             location.reload();
         }
@@ -128,8 +134,10 @@
             fetchParticipants();
         }
 
-        // Check if already logged in via PHP session
-        fetch('api.php?action=admin_participants').then(res => {
+        // Check if already logged in
+        fetch('api.php?action=admin_participants', {
+            headers: adminAuthHeaders()
+        }).then(res => {
             if (res.ok) showDashboard();
         });
 
@@ -153,6 +161,9 @@
                     alertBox.className = 'alert alert-error';
                     alertBox.style.display = 'block';
                 } else {
+                    if (data.token) {
+                        localStorage.setItem('nexus_admin_token', data.token);
+                    }
                     showDashboard();
                 }
             } catch (err) {
@@ -163,7 +174,9 @@
         });
 
         async function fetchParticipants() {
-            const res = await fetch('api.php?action=admin_participants');
+            const res = await fetch('api.php?action=admin_participants', {
+                headers: adminAuthHeaders()
+            });
             if (res.status === 401 || res.status === 403) {
                 return;
             }
@@ -252,7 +265,7 @@
         async function updateStatus(id, status) {
             await fetch('api.php?action=admin_status', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: adminAuthHeaders({ 'Content-Type': 'application/json' }),
                 body: JSON.stringify({ id, status })
             });
             fetchParticipants();
@@ -262,7 +275,7 @@
             if (!confirm('Are you sure you want to delete this registration?')) return;
             await fetch('api.php?action=admin_delete', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: adminAuthHeaders({ 'Content-Type': 'application/json' }),
                 body: JSON.stringify({ id })
             });
             fetchParticipants();

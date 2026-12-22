@@ -93,14 +93,19 @@
     <script src="events-data.js"></script>
     <script>
         async function logout() {
+            localStorage.removeItem('nexus_user_token');
             await fetch('api.php?action=logout');
             window.location.href = 'login.html';
         }
 
         async function loadProfile() {
             try {
-                const res = await fetch('api.php?action=me');
+                const token = localStorage.getItem('nexus_user_token');
+                const res = await fetch('api.php?action=me', {
+                    headers: token ? { 'Authorization': `Bearer ${token}` } : {}
+                });
                 if (!res.ok) {
+                    localStorage.removeItem('nexus_user_token');
                     window.location.href = 'login.html';
                     return;
                 }

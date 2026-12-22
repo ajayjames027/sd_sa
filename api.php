@@ -17,6 +17,61 @@ function getJsonBody() {
     return json_decode($raw, true) ?: [];
 }
 
+function base64UrlEncode($data) {
+    return rtrim(strtr(base64_encode($data), '+/', '-_'), '=');
+}
+
+function base64UrlDecode($data) {
+    return base64_decode(strtr($data, '-_', '+/') . str_repeat('=', (4 - strlen($data) % 4) % 4));
+}
+
+function createAuthToken(array $payload) {
+    $encoded = base64UrlEncode(json_encode($payload));
+    $sig = base64UrlEncode(hash_hmac('sha256', $encoded, APP_SECRET, true));
+    return $encoded . '.' . $sig;
+}
+
+function verifyAuthToken($token) {
+    if (!$token || strpos($token, '.') === false) return null;
+    [$encoded, $sig] = explode('.', $token, 2);
+    $expected = base64UrlEncode(hash_hmac('sha256', $encoded, APP_SECRET, true));
+    if (!hash_equals($expected, $sig)) return null;
+    $payload = json_decode(base64UrlDecode($encoded), true);
+    if (!is_array($payload) || empty($payload['exp']) || $payload['exp'] < time()) return null;
+    return $payload;
+}
+
+function getRequestToken($cookieName) {
+    $auth = $_SERVER['HTTP_AUTHORIZATION'] ?? $_SERVER['REDIRECT_HTTP_AUTHORIZATION'] ?? '';
+    if (!$auth && function_exists('getallheaders')) {
+        $headers = getallheaders();
+        $auth = $headers['Authorization'] ?? $headers['authorization'] ?? '';
+    }
+    if (preg_match('/^Bearer\s+(.+)$/i', $auth, $m)) {
+        return trim($m[1]);
+    }
+    return $_COOKIE[$cookieName] ?? null;
+}
+
+function getAuthenticatedUserId() {
+    if (!empty($_SESSION['user_id'])) {
+        return (int)$_SESSION['user_id'];
+    }
+    $payload = verifyAuthToken(getRequestToken('nexus_token'));
+    if ($payload && ($payload['role'] ?? '') === 'participant' && !empty($payload['user_id'])) {
+        return (int)$payload['user_id'];
+    }
+    return null;
+}
+
+function isAuthenticatedAdmin() {
+    if (!empty($_SESSION['is_admin'])) {
+        return true;
+    }
+    $payload = verifyAuthToken(getRequestToken('nexus_admin_token'));
+    return $payload && ($payload['role'] ?? '') === 'admin';
+}
+
 try {
     $pdo = getDB();
 
@@ -93,8 +148,20 @@ try {
         }
 
         $_SESSION['user_id'] = $user['id'];
+        $token = createAuthToken([
+            'role' => 'participant',
+            'user_id' => (int)$user['id'],
+            'exp' => time() + 86400
+        ]);
+        setcookie('nexus_token', $token, [
+            'expires' => time() + 86400,
+            'path' => '/',
+            'httponly' => true,
+            'samesite' => 'Lax'
+        ]);
         jsonResponse([
             'message' => 'Login successful',
+            'token' => $token,
             'user' => [
                 'id' => $user['id'],
                 'pass_id' => $user['pass_id'],
@@ -106,11 +173,12 @@ try {
     }
 
     if ($action === 'me' && $method === 'GET') {
-        if (empty($_SESSION['user_id'])) {
+        $userId = getAuthenticatedUserId();
+        if (!$userId) {
             jsonResponse(['error' => 'Unauthorized'], 401);
         }
         $stmt = $pdo->prepare('SELECT id, pass_id, full_name, email, phone, college, department, year_of_study, meal_preference, events, team_name, team_members, payment_ref, status, admin_notes, created_at FROM participants WHERE id = ?');
-        $stmt->execute([$_SESSION['user_id']]);
+        $stmt->execute([$userId]);
         $user = $stmt->fetch();
         if (!$user) {
             jsonResponse(['error' => 'Participant not found'], 404);
@@ -121,6 +189,7 @@ try {
 
     if ($action === 'logout') {
         unset($_SESSION['user_id']);
+        setcookie('nexus_token', '', ['expires' => time() - 3600, 'path' => '/']);
         jsonResponse(['message' => 'Logged out']);
     }
 
@@ -130,18 +199,29 @@ try {
         $password = $data['password'] ?? '';
         if ($username === ADMIN_USER && $password === ADMIN_PASS) {
             $_SESSION['is_admin'] = true;
-            jsonResponse(['message' => 'Admin login successful']);
+            $token = createAuthToken([
+                'role' => 'admin',
+                'exp' => time() + 43200
+            ]);
+            setcookie('nexus_admin_token', $token, [
+                'expires' => time() + 43200,
+                'path' => '/',
+                'httponly' => true,
+                'samesite' => 'Lax'
+            ]);
+            jsonResponse(['message' => 'Admin login successful', 'token' => $token]);
         }
         jsonResponse(['error' => 'Invalid admin credentials.'], 401);
     }
 
     if ($action === 'admin_logout') {
         unset($_SESSION['is_admin']);
+        setcookie('nexus_admin_token', '', ['expires' => time() - 3600, 'path' => '/']);
         jsonResponse(['message' => 'Admin logged out']);
     }
 
     if ($action === 'admin_participants' && $method === 'GET') {
-        if (empty($_SESSION['is_admin'])) {
+        if (!isAuthenticatedAdmin()) {
             jsonResponse(['error' => 'Unauthorized'], 401);
         }
         $rows = $pdo->query('SELECT id, pass_id, full_name, email, phone, college, department, year_of_study, meal_preference, events, team_name, team_members, payment_ref, status, admin_notes, created_at FROM participants ORDER BY created_at DESC')->fetchAll();
@@ -152,7 +232,7 @@ try {
     }
 
     if ($action === 'admin_status' && $method === 'POST') {
-        if (empty($_SESSION['is_admin'])) {
+        if (!isAuthenticatedAdmin()) {
             jsonResponse(['error' => 'Unauthorized'], 401);
         }
         $data = getJsonBody();
@@ -169,7 +249,7 @@ try {
     }
 
     if ($action === 'admin_delete' && $method === 'POST') {
-        if (empty($_SESSION['is_admin'])) {
+        if (!isAuthenticatedAdmin()) {
             jsonResponse(['error' => 'Unauthorized'], 401);
         }
         $data = getJsonBody();
