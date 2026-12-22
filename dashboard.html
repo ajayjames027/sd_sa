@@ -129,9 +129,22 @@
                 }
 
                 if (user.team_name || user.team_members) {
-                    document.getElementById('team-info').style.display = 'block';
-                    document.getElementById('p-team-name').textContent = user.team_name || 'N/A';
-                    document.getElementById('p-team-members').textContent = user.team_members || 'N/A';
+                    const teamInfo = document.getElementById('team-info');
+                    teamInfo.style.display = 'block';
+                    let parsed = null;
+                    if (user.team_members && user.team_members.trim().startsWith('{')) {
+                        try { parsed = JSON.parse(user.team_members); } catch {}
+                    }
+                    if (parsed) {
+                        teamInfo.innerHTML = Object.entries(parsed).map(([evId, info]) => {
+                            const ev = NEXUS_EVENTS.find(e => e.id === evId);
+                            const membersStr = (info.members && info.members.length) ? info.members.join(', ') : 'Solo / No additional members';
+                            return `<p style="font-size: 0.85rem; margin-bottom: 6px;"><strong>${ev ? ev.name : evId}:</strong> ${info.team_name || 'N/A'} — <span style="color: var(--text-muted);">${membersStr}</span></p>`;
+                        }).join('');
+                    } else {
+                        document.getElementById('p-team-name').textContent = user.team_name || 'N/A';
+                        document.getElementById('p-team-members').textContent = user.team_members || 'N/A';
+                    }
                 }
 
                 const evContainer = document.getElementById('registered-events');

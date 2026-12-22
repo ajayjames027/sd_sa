@@ -256,6 +256,24 @@
                     ? `<div style="font-size: 0.72rem; color: var(--text-muted); margin-top: 4px;">Total: ${mealCounts.veg} Veg, ${mealCounts.nonVeg} Non Veg</div>`
                     : '';
 
+                let teamHtml = '';
+                if (p.team_members && p.team_members.trim().startsWith('{')) {
+                    try {
+                        const parsed = JSON.parse(p.team_members);
+                        teamHtml = Object.entries(parsed).map(([evId, info]) => {
+                            const ev = NEXUS_EVENTS.find(e => e.id === evId);
+                            const mStr = (info.members && info.members.length) ? ` (${info.members.join(', ')})` : '';
+                            return `<div style="font-size: 0.76rem; color: var(--primary); margin-top: 3px;"><strong>${ev ? ev.name : evId}:</strong> ${info.team_name || 'N/A'}<span style="color: var(--text-muted);">${mStr}</span></div>`;
+                        }).join('');
+                    } catch {}
+                }
+                if (!teamHtml) {
+                    teamHtml = `
+                        ${p.team_name ? `<div style="font-size: 0.78rem; color: var(--primary); font-weight: 600; margin-top: 4px;">Team: ${p.team_name}</div>` : ''}
+                        ${p.team_members ? `<div style="font-size: 0.76rem; color: var(--text-muted);">Members: ${p.team_members}</div>` : ''}
+                    `;
+                }
+
                 const tr = document.createElement('tr');
                 tr.innerHTML = `
                     <td><strong>${p.pass_id || '-'}</strong></td>
@@ -268,10 +286,9 @@
                         <div style="font-size: 0.78rem; color: var(--text-muted);">${p.department} (${p.year_of_study})</div>
                     </td>
                     <td>${mealBadge}${teamMealSummary}</td>
-                    <td style="max-width: 240px;">
+                    <td style="max-width: 260px;">
                         <div>${eventNames}</div>
-                        ${p.team_name ? `<div style="font-size: 0.78rem; color: var(--primary); font-weight: 600; margin-top: 4px;">Team: ${p.team_name}</div>` : ''}
-                        ${p.team_members ? `<div style="font-size: 0.76rem; color: var(--text-muted);">Members: ${p.team_members}</div>` : ''}
+                        ${teamHtml}
                     </td>
                     <td><span class="badge badge-${p.status}">${p.status}</span></td>
                     <td>

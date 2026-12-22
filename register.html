@@ -93,15 +93,7 @@
                     <div class="event-checkbox-grid" id="events-checklist"></div>
                 </div>
 
-                <div id="team-section" style="display: none; background: var(--bg-subtle); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 16px; margin-bottom: 16px;">
-                    <h4 style="font-family: 'Outfit', sans-serif; color: var(--academic-navy); margin-bottom: 4px;">Team Details</h4>
-                    <p id="team-size-hint" style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px;"></p>
-                    <div class="form-group">
-                        <label>Team Name *</label>
-                        <input type="text" id="team_name" class="form-control" placeholder="Enter your team name">
-                    </div>
-                    <div id="team-members-inputs" class="form-row"></div>
-                </div>
+                <div id="team-sections-container"></div>
 
                 <div style="background: var(--primary-light); border: 1px solid var(--primary-border); border-radius: 10px; padding: 14px; margin-bottom: 16px; font-size: 0.88rem;">
                     <strong>Registration Fee Payment:</strong><br>
@@ -149,41 +141,69 @@
             'prompt-master': 1
         };
 
+        const savedTeamData = {};
+
+        function snapshotTeamInputs() {
+            document.querySelectorAll('.per-event-team-card').forEach(card => {
+                const evId = card.dataset.eventId;
+                const teamName = card.querySelector('.event-team-name')?.value || '';
+                const members = Array.from(card.querySelectorAll('.team-member-row')).map(row => ({
+                    name: row.querySelector('.team-member-input')?.value || '',
+                    meal: row.querySelector('.team-member-meal')?.value || ''
+                }));
+                savedTeamData[evId] = { teamName, members };
+            });
+        }
+
         function updateTeamSection(selectedIds) {
-            const maxTeam = Math.max(1, ...selectedIds.map(id => TEAM_SIZES[id] || 1));
-            const teamSection = document.getElementById('team-section');
-            const membersContainer = document.getElementById('team-members-inputs');
-            const hint = document.getElementById('team-size-hint');
+            snapshotTeamInputs();
+            const container = document.getElementById('team-sections-container');
+            container.innerHTML = '';
 
-            if (maxTeam <= 1) {
-                teamSection.style.display = 'none';
-                membersContainer.innerHTML = '';
-                return;
-            }
+            selectedIds.forEach(evId => {
+                const maxTeam = TEAM_SIZES[evId] || 1;
+                if (maxTeam <= 1) return; // Individual events do not display team fields
 
-            teamSection.style.display = 'block';
-            hint.textContent = `Member 1 is you (the registrant). Enter up to ${maxTeam - 1} additional team member(s) and their lunch meal preference below:`;
-            membersContainer.innerHTML = '';
-            for (let i = 2; i <= maxTeam; i++) {
-                const div = document.createElement('div');
-                div.className = 'form-group team-member-row';
-                div.style.cssText = 'grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 160px; gap: 10px; align-items: end;';
-                div.innerHTML = `
-                    <div>
-                        <label>Member ${i} Name</label>
-                        <input type="text" class="form-control team-member-input" placeholder="Member ${i} full name">
+                const ev = NEXUS_EVENTS.find(e => e.id === evId);
+                const prev = savedTeamData[evId] || { teamName: '', members: [] };
+
+                const card = document.createElement('div');
+                card.className = 'per-event-team-card';
+                card.dataset.eventId = evId;
+                card.style.cssText = 'background: var(--bg-subtle); border: 1px solid var(--border-subtle); border-radius: 10px; padding: 16px; margin-bottom: 16px;';
+
+                let membersHtml = '';
+                for (let i = 2; i <= maxTeam; i++) {
+                    const prevM = prev.members[i - 2] || { name: '', meal: '' };
+                    membersHtml += `
+                        <div class="form-group team-member-row" style="grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 160px; gap: 10px; align-items: end;">
+                            <div>
+                                <label>Member ${i} Name</label>
+                                <input type="text" class="form-control team-member-input" value="${prevM.name.replace(/"/g, '&quot;')}" placeholder="Member ${i} full name">
+                            </div>
+                            <div>
+                                <label>Member ${i} Meal</label>
+                                <select class="form-control team-member-meal">
+                                    <option value="">Meal (Veg/Non Veg)</option>
+                                    <option value="Veg" ${prevM.meal === 'Veg' ? 'selected' : ''}>Veg</option>
+                                    <option value="Non Veg" ${prevM.meal === 'Non Veg' ? 'selected' : ''}>Non Veg</option>
+                                </select>
+                            </div>
+                        </div>
+                    `;
+                }
+
+                card.innerHTML = `
+                    <h4 style="font-family: 'Outfit', sans-serif; color: var(--academic-navy); margin-bottom: 4px;">Team Details — ${ev ? ev.name : evId}</h4>
+                    <p style="font-size: 0.8rem; color: var(--text-muted); margin-bottom: 12px;">Member 1 is you (the registrant). Enter up to ${maxTeam - 1} additional team member(s) and their lunch meal preference:</p>
+                    <div class="form-group">
+                        <label>Team Name for ${ev ? ev.name : evId} *</label>
+                        <input type="text" class="form-control event-team-name" value="${prev.teamName.replace(/"/g, '&quot;')}" placeholder="Enter team name for ${ev ? ev.name : evId}">
                     </div>
-                    <div>
-                        <label>Member ${i} Meal</label>
-                        <select class="form-control team-member-meal">
-                            <option value="">Meal (Veg/Non Veg)</option>
-                            <option value="Veg">Veg</option>
-                            <option value="Non Veg">Non Veg</option>
-                        </select>
-                    </div>
+                    <div class="form-row">${membersHtml}</div>
                 `;
-                membersContainer.appendChild(div);
-            }
+                container.appendChild(card);
+            });
         }
 
         checklist.addEventListener('change', (e) => {
@@ -220,16 +240,28 @@
                 return showAlert('Maximum 3 events allowed per participant.', 'error');
             }
 
-            const teamMemberEntries = [];
-            for (const row of document.querySelectorAll('.team-member-row')) {
-                const name = row.querySelector('.team-member-input').value.trim();
-                const meal = row.querySelector('.team-member-meal').value;
-                if (name) {
-                    if (!meal) {
-                        return showAlert(`Please select a lunch meal preference (Veg or Non Veg) for team member "${name}".`, 'error');
-                    }
-                    teamMemberEntries.push(`${name} (${meal})`);
+            const perEventTeams = {};
+            const teamNamesList = [];
+            for (const card of document.querySelectorAll('.per-event-team-card')) {
+                const evId = card.dataset.eventId;
+                const ev = NEXUS_EVENTS.find(e => e.id === evId);
+                const tName = card.querySelector('.event-team-name')?.value.trim() || '';
+                if (!tName) {
+                    return showAlert(`Please enter a Team Name for ${ev ? ev.name : evId}.`, 'error');
                 }
+                const members = [];
+                for (const row of card.querySelectorAll('.team-member-row')) {
+                    const name = row.querySelector('.team-member-input').value.trim();
+                    const meal = row.querySelector('.team-member-meal').value;
+                    if (name) {
+                        if (!meal) {
+                            return showAlert(`Please select a lunch meal preference (Veg or Non Veg) for team member "${name}" in ${ev ? ev.name : evId}.`, 'error');
+                        }
+                        members.push(`${name} (${meal})`);
+                    }
+                }
+                perEventTeams[evId] = { team_name: tName, members };
+                teamNamesList.push(tName);
             }
 
             const btn = document.getElementById('submit-btn');
@@ -246,8 +278,8 @@
                 year_of_study: document.getElementById('year_of_study').value,
                 meal_preference: document.getElementById('meal_preference').value,
                 events: selectedEvents,
-                team_name: document.getElementById('team_name').value,
-                team_members: teamMemberEntries.join(', '),
+                team_name: teamNamesList.join(', '),
+                team_members: Object.keys(perEventTeams).length ? JSON.stringify(perEventTeams) : '',
                 payment_ref: document.getElementById('payment_ref').value
             };
 
