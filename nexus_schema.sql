@@ -15,6 +15,7 @@ CREATE TABLE IF NOT EXISTS `participants` (
   `events` TEXT NOT NULL,
   `team_name` VARCHAR(150) DEFAULT NULL,
   `team_members` TEXT DEFAULT NULL,
+  `payment_ref` VARCHAR(100) DEFAULT NULL,
   `status` ENUM('pending', 'approved', 'rejected') DEFAULT 'pending',
   `admin_notes` TEXT DEFAULT NULL,
   `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

@@ -39,10 +39,14 @@ function getDB() {
                 created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
             ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
         ");
-        // Ensure meal_preference column exists on pre-existing tables
+        // Ensure meal_preference and payment_ref columns exist on pre-existing tables
         $col = $pdo->query("SHOW COLUMNS FROM participants LIKE 'meal_preference'")->fetch();
         if (!$col) {
             $pdo->exec("ALTER TABLE participants ADD COLUMN meal_preference ENUM('Veg', 'Non Veg') DEFAULT NULL AFTER year_of_study");
+        }
+        $paymentCol = $pdo->query("SHOW COLUMNS FROM participants LIKE 'payment_ref'")->fetch();
+        if (!$paymentCol) {
+            $pdo->exec("ALTER TABLE participants ADD COLUMN payment_ref VARCHAR(100) DEFAULT NULL AFTER team_members");
         }
     }
     return $pdo;
